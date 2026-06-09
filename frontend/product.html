@@ -5,6 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>商品详情 - 电商平台</title>
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 促销区域样式 */
+    .promo-section {
+      margin-bottom: 16px;
+    }
+    .promo-section promotion-tag {
+      margin-right: 8px;
+    }
+    /* 原价删除线 */
+    .original-price {
+      text-decoration: line-through;
+      color: #9ca3af;
+      font-size: 14px;
+      margin-left: 8px;
+    }
+    /* 促销价 */
+    .promo-price {
+      color: var(--danger);
+      font-size: 28px;
+      font-weight: 700;
+    }
+  </style>
 </head>
 <body>
 
@@ -26,9 +48,59 @@
   <div style="text-align:center;padding:40px;color:#999;">加载中...</div>
 </div>
 
+<!-- 引入组件 -->
+<script src="js/components/promotion-tag.js"></script>
+<script src="js/components/countdown.js"></script>
 <script src="js/api.js"></script>
 <script src="js/auth.js"></script>
 <script>
+  /**
+   * 商品详情页 (父组件)
+   *
+   * 父子传值方式:
+   * 1. 通过 HTML 属性传值: <promotion-tag data-promotion='{"type":"discount",...}'></promotion-tag>
+   * 2. 通过 JS 方法传值: component.setData(promotionObj)
+   *
+   * 本页面演示了两种方式的结合使用
+   */
+
+  // ==================== 模拟促销数据 (实际应从后端获取) ====================
+  const promotionMap = {
+    1: {  // 无线蓝牙耳机
+      type: 'discount',
+      text: '限时8折',
+      detail: '原价¥399',
+      discountPrice: 299.00,
+      originalPrice: 399.00,
+      endTime: Date.now() + 2 * 60 * 60 * 1000  // 2小时后结束
+    },
+    2: {  // 机械键盘
+      type: 'flashsale',
+      text: '限时秒杀',
+      detail: '前100名半价',
+      discountPrice: 229.50,
+      originalPrice: 459.00,
+      endTime: Date.now() + 30 * 60 * 1000  // 30分钟后结束
+    },
+    3: {  // 纯棉T恤
+      type: 'fullcut',
+      text: '满199减30',
+      detail: '可与其他商品凑单',
+      discountPrice: 89.00,
+      originalPrice: null,
+      endTime: Date.now() + 24 * 60 * 60 * 1000  // 24小时后结束
+    },
+    5: {  // 充电宝
+      type: 'new',
+      text: '新品首发',
+      detail: '前50名送数据线',
+      discountPrice: 99.00,
+      originalPrice: 159.00,
+      endTime: Date.now() + 3 * 24 * 60 * 60 * 1000  // 3天后结束
+    }
+  };
+
+  // ==================== 加载商品详情 ====================
   async function loadProduct() {
     const params = new URLSearchParams(window.location.search);
     const id = params.get('id');
@@ -40,33 +112,75 @@
     const res = await api.getProduct(id);
     if (res.code !== 200) {
       document.getElementById('detailContainer').innerHTML =
-        `<div style="text-align:center;padding:80px;color:#999;">${res.message}</div>`;
+        '<div style="text-align:center;padding:80px;color:#999;">' + res.message + '</div>';
       return;
     }
 
     const p = res.data;
-    document.getElementById('detailContainer').innerHTML = `
-      <div class="product-detail">
-        <div class="detail-img cat-${p.category || ''}">${p.name.charAt(0)}</div>
-        <div class="detail-info">
-          <h2>${p.name}</h2>
-          <div class="price">¥${Number(p.price).toFixed(2)}</div>
-          <p class="desc">${p.description || '暂无描述'}</p>
-          <div class="stock-info">
-            库存: <strong>${p.stock}</strong>
-            ${p.lowStock ? '<span class="badge badge-danger" style="margin-left:8px;">库存紧张，欲购从速</span>' : ''}
-          </div>
-          <button class="btn btn-primary btn-add-cart" id="btnAddCart" onclick="addToCart(${p.id})"
-            ${p.stock === 0 ? 'disabled' : ''}>
-            ${p.stock === 0 ? '已售罄' : '加入购物车'}
-          </button>
-        </div>
-      </div>
-      <div style="margin-top:16px;">
-        <a href="index.html" style="color:var(--primary);">← 返回商品列表</a>
-      </div>`;
+    const promo = promotionMap[p.id];  // 获取该商品的促销信息
+
+    // ==================== 渲染页面 ====================
+    let html = '<div class="product-detail">';
+    html += '<div class="detail-img cat-' + (p.category || '') + '">' + p.name.charAt(0) + '</div>';
+    html += '<div class="detail-info">';
+    html += '<h2>' + p.name + '</h2>';
+
+    // ---- 父组件向子组件传值: 促销标签 ----
+    if (promo) {
+      html += '<div class="promo-section">';
+      // 方式1: 通过 HTML 属性传值 (data-promotion)
+      html += '<promotion-tag data-promotion=\'' + JSON.stringify({
+        type: promo.type,
+        text: promo.text,
+        detail: promo.detail
+      }) + '\'></promotion-tag>';
+      html += '</div>';
+    }
+
+    // ---- 价格显示 (有促销价时显示原价删除线) ----
+    if (promo && promo.originalPrice) {
+      html += '<div class="promo-price">¥' + Number(promo.discountPrice).toFixed(2);
+      html += '<span class="original-price">¥' + Number(promo.originalPrice).toFixed(2) + '</span></div>';
+    } else {
+      html += '<div class="price">¥' + Number(p.price).toFixed(2) + '</div>';
+    }
+
+    // ---- 父组件向子组件传值: 倒计时 ----
+    if (promo && promo.endTime) {
+      // 方式1: 通过 HTML 属性传值 (data-end-time)
+      html += '<countdown-timer data-end-time="' + promo.endTime + '"></countdown-timer>';
+    }
+
+    // ---- 商品描述 ----
+    html += '<p class="desc">' + (p.description || '暂无描述') + '</p>';
+
+    // ---- 库存信息 ----
+    html += '<div class="stock-info">库存: <strong>' + p.stock + '</strong>';
+    if (p.lowStock) {
+      html += '<span class="badge badge-danger" style="margin-left:8px;">库存紧张，欲购从速</span>';
+    }
+    html += '</div>';
+
+    // ---- 加入购物车按钮 ----
+    var btnPrice = (promo && promo.discountPrice) ? promo.discountPrice : p.price;
+    html += '<button class="btn btn-primary btn-add-cart" id="btnAddCart" onclick="addToCart(' + p.id + ')"';
+    if (p.stock === 0) html += ' disabled';
+    html += '>' + (p.stock === 0 ? '已售罄' : '加入购物车 ¥' + Number(btnPrice).toFixed(2)) + '</button>';
+
+    html += '</div></div>';
+
+    // ---- 返回链接 ----
+    html += '<div style="margin-top:16px;"><a href="index.html" style="color:var(--primary);">← 返回商品列表</a></div>';
+
+    document.getElementById('detailContainer').innerHTML = html;
+
+    // ==================== 方式2: 通过 JS 方法传值 ====================
+    // 如果需要动态更新促销信息，可以这样调用:
+    // document.querySelector('promotion-tag').setData({ type: 'discount', text: '新促销' });
+    // document.querySelector('countdown-timer').setEndTime(newEndTime);
   }
 
+  // ==================== 加入购物车 ====================
   async function addToCart(productId) {
     if (!isLoggedIn()) {
       alert('请先登录');
@@ -88,6 +202,7 @@
     btn.textContent = '加入购物车';
   }
 
+  // ==================== 初始化 ====================
   document.addEventListener('DOMContentLoaded', loadProduct);
 </script>
 </body>
