@@ -23,17 +23,23 @@
 
 <!-- 主内容 -->
 <div class="container">
-  <h2 style="margin-bottom:20px;">我的购物车</h2>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <h2>我的购物车 <span id="cartCount" style="font-size:14px;color:var(--text-secondary);"></span></h2>
+    <button class="btn btn-outline btn-sm" id="btnClearCart" onclick="handleClearCart()">清空购物车</button>
+  </div>
+
   <div id="cartContent">
     <div style="text-align:center;padding:40px;color:#999;">加载中...</div>
   </div>
 
   <div class="cart-summary" id="cartSummary" style="display:none;">
-    <div class="total">合计: <span class="amount" id="totalAmount">¥0.00</span></div>
-    <button class="btn btn-primary" id="btnCheckout" onclick="checkout()">去结算</button>
+    <div class="total">合计 (<span id="cartCount2">0</span> 件): <span class="amount" id="totalAmount">¥0.00</span></div>
+    <button class="btn btn-primary" id="btnCheckout" onclick="handleCheckout()">去结算</button>
   </div>
 </div>
 
+<!-- 引入顺序: store.js → api.js → auth.js → cart.js -->
+<script src="js/store.js"></script>
 <script src="js/api.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/cart.js"></script>

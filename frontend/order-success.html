@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>下单成功 - 电商平台</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .success-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 80vh;
+      text-align: center;
+      padding: 40px;
+    }
+    .success-icon {
+      width: 100px;
+      height: 100px;
+      background: #dcfce7;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      margin-bottom: 24px;
+      animation: scaleIn 0.5s ease;
+    }
+    .success-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--success);
+      margin-bottom: 12px;
+    }
+    .order-info {
+      background: var(--card-bg);
+      padding: 24px 40px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin: 24px 0;
+      text-align: left;
+    }
+    .order-info .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      font-size: 14px;
+    }
+    .order-info .info-row + .info-row {
+      border-top: 1px solid var(--border);
+    }
+    .order-info .info-label {
+      color: var(--text-secondary);
+    }
+    .order-info .info-value {
+      font-weight: 600;
+    }
+    .order-info .info-value.amount {
+      color: var(--danger);
+      font-size: 18px;
+    }
+    .action-buttons {
+      display: flex;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    @keyframes scaleIn {
+      from { transform: scale(0); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="success-page">
+  <div class="success-icon">✅</div>
+  <h1 class="success-title">下单成功！</h1>
+  <p style="color:var(--text-secondary);">您的订单已提交，请等待处理</p>
+
+  <div class="order-info">
+    <div class="info-row">
+      <span class="info-label">订单编号</span>
+      <span class="info-value" id="orderNo">-</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">订单金额</span>
+      <span class="info-value amount" id="orderAmount">¥0.00</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">订单状态</span>
+      <span class="info-value" style="color:var(--warning);">待付款</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">下单时间</span>
+      <span class="info-value" id="orderTime">-</span>
+    </div>
+  </div>
+
+  <div class="action-buttons">
+    <a href="orders.html" class="btn btn-primary">查看我的订单</a>
+    <a href="index.html" class="btn btn-outline">继续购物</a>
+  </div>
+
+  <p style="margin-top:16px;font-size:13px;color:var(--text-secondary);">
+    <span id="seconds">5</span> 秒后自动跳转到订单页面...
+  </p>
+</div>
+
+<script>
+  // 从 URL 参数获取订单信息
+  var params = new URLSearchParams(window.location.search);
+  var orderNo = params.get('orderNo') || '-';
+  var amount = params.get('amount') || '0.00';
+
+  document.getElementById('orderNo').textContent = orderNo;
+  document.getElementById('orderAmount').textContent = '¥' + Number(amount).toFixed(2);
+  document.getElementById('orderTime').textContent = new Date().toLocaleString('zh-CN');
+
+  // 5秒后自动跳转
+  var seconds = 5;
+  var timer = setInterval(function() {
+    seconds--;
+    document.getElementById('seconds').textContent = seconds;
+    if (seconds <= 0) {
+      clearInterval(timer);
+      window.location.href = 'orders.html';
+    }
+  }, 1000);
+</script>
+</body>
+</html>
